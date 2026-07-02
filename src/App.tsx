@@ -17,6 +17,7 @@ import {
   type RuleConfig,
 } from '@jyansou/core';
 import { tileLabel, tileSuitClass, WIND_LABEL } from './tiles.js';
+import { TileFace } from './TileFace.js';
 
 const CPU_DELAY = 420;
 const TURN_MS = 10000; // 人間の手番/鳴き応答の制限時間
@@ -66,8 +67,8 @@ function TileView({ tile, onClick, disabled, back, big }: {
   if (back || !tile) return <span className={`tile back${big ? ' big' : ''}`} />;
   const cls = `tile ${tileSuitClass(tile.kind)}${tile.red ? ' red' : ''}${big ? ' big' : ''}${onClick ? ' clickable' : ''}${disabled ? ' disabled' : ''}`;
   return (
-    <button className={cls} onClick={onClick} disabled={disabled || !onClick} type="button">
-      <span className="face">{tileLabel(tile.kind)}</span>
+    <button className={cls} onClick={onClick} disabled={disabled || !onClick} type="button" title={tileLabel(tile.kind)}>
+      <TileFace kind={tile.kind} red={tile.red} />
     </button>
   );
 }

@@ -207,6 +207,13 @@ body::before {
 }
 .tile.disabled { opacity: 0.38; filter: saturate(0.6); }
 
+/* キーボード操作のフォーカスリング（マウス操作では出さない） */
+button:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.tile.clickable:focus-visible { transform: translateY(-10px); }
+
 .river .tile { animation: dealIn .18s ease-out; }
 @keyframes dealIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
 
@@ -488,3 +495,46 @@ body::before {
 /* 和了役の段階表示 */
 .card .yaku li { animation: yakuIn .3s ease-out backwards; }
 @keyframes yakuIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+/* 結果カードが小画面ではみ出さないように */
+.overlay .card { max-height: 92vh; overflow-y: auto; }
+
+/* ===== レスポンシブ: 縦持ちスマホ（幅が足りない） ===== */
+@media (max-width: 480px) {
+  :root { --t: 17px; --tb: 30px; }
+  .app { gap: 6px; padding: 6px; }
+  .hub { min-width: 108px; padding: 7px 6px 6px; }
+  .hub .round { font-size: 16px; letter-spacing: 2px; }
+  .info { font-size: 11px; padding: 3px 9px; gap: 5px; }
+  .info .wind { font-size: 13px; }
+  .controls { gap: 6px; }
+  .controls button { font-size: 13px; padding: 7px 14px; }
+  .banner-text { font-size: 54px; letter-spacing: 6px; }
+  .b-win .banner-text { font-size: 66px; }
+  .b-round .banner-text { font-size: 34px; letter-spacing: 8px; }
+  .card { padding: 20px 22px; min-width: 0; width: min(92vw, 340px); }
+  .start-card { min-width: 0; width: min(92vw, 360px); padding: 26px 22px 22px; }
+  .start-card h1 { font-size: 42px; letter-spacing: 7px; }
+}
+
+/* ===== レスポンシブ: 横持ちスマホ（高さが足りない） =====
+   卓 + 手牌 + 操作列が 100vh に収まるまで縮める。 */
+@media (max-height: 620px) {
+  :root { --t: 15px; --tb: 28px; }
+  .app { gap: 4px; padding: 6px; }
+  .table { width: min(92vw, 56vh, 720px); height: min(92vw, 56vh, 720px); }
+  .hub { min-width: 96px; padding: 6px 6px 5px; gap: 2px; }
+  .hub .round { font-size: 14px; letter-spacing: 2px; }
+  .hub .sub { font-size: 9px; }
+  .hub .wall { font-size: 10px; }
+  .info { font-size: 10px; padding: 2px 8px; gap: 4px; }
+  .info .wind { font-size: 12px; }
+  .myarea { gap: 4px; }
+  .myhand { min-height: calc(var(--tb) * 1.34 + 6px); padding-top: 6px; }
+  .controls { min-height: 32px; gap: 6px; }
+  .controls button { font-size: 12px; padding: 6px 12px; }
+  .banner-text { font-size: 46px; }
+  .b-win .banner-text { font-size: 58px; }
+  .b-round .banner-text { font-size: 30px; letter-spacing: 8px; }
+  .b-round .banner-inner { margin-top: 10vh; }
+}

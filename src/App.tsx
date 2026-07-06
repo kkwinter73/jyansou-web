@@ -18,7 +18,7 @@ import {
   type RankEntry,
   type RuleConfig,
 } from '@jyansou/core';
-import { tileLabel, tileSuitClass, WIND_LABEL } from './tiles.js';
+import { tileLabel, tileA11yLabel, tileSuitClass, WIND_LABEL } from './tiles.js';
 import { TileFace } from './TileFace.js';
 
 const CPU_DELAY = 420;
@@ -66,10 +66,11 @@ function TileView({ tile, onClick, disabled, back, big }: {
   back?: boolean;
   big?: boolean;
 }) {
-  if (back || !tile) return <span className={`tile back${big ? ' big' : ''}`} />;
+  if (back || !tile) return <span className={`tile back${big ? ' big' : ''}`} aria-hidden="true" />;
   const cls = `tile ${tileSuitClass(tile.kind)}${tile.red ? ' red' : ''}${big ? ' big' : ''}${onClick ? ' clickable' : ''}${disabled ? ' disabled' : ''}`;
+  const label = tileA11yLabel(tile.kind, tile.red);
   return (
-    <button className={cls} onClick={onClick} disabled={disabled || !onClick} type="button" title={tileLabel(tile.kind)}>
+    <button className={cls} onClick={onClick} disabled={disabled || !onClick} type="button" title={tileLabel(tile.kind)} aria-label={label}>
       <TileFace kind={tile.kind} red={tile.red} />
     </button>
   );
@@ -126,32 +127,32 @@ function StartScreen({ rule, onStart }: { rule: RuleConfig; onStart: (r: RuleCon
         <h1>雀莊</h1>
         <p className="start-sub">JYANSOU — 対CPU リーチ麻雀</p>
 
-        <div className="setting">
+        <div className="setting" role="group" aria-label="対局">
           <span className="setting-label">対局</span>
           <div className="seg">
-            <button className={gameLength === 'tonpuu' ? 'on' : ''} onClick={() => setGameLength('tonpuu')}>東風戦</button>
-            <button className={gameLength === 'hanchan' ? 'on' : ''} onClick={() => setGameLength('hanchan')}>半荘戦</button>
+            <button type="button" className={gameLength === 'tonpuu' ? 'on' : ''} aria-pressed={gameLength === 'tonpuu'} onClick={() => setGameLength('tonpuu')}>東風戦</button>
+            <button type="button" className={gameLength === 'hanchan' ? 'on' : ''} aria-pressed={gameLength === 'hanchan'} onClick={() => setGameLength('hanchan')}>半荘戦</button>
           </div>
         </div>
 
-        <div className="setting">
+        <div className="setting" role="group" aria-label="赤ドラ">
           <span className="setting-label">赤ドラ</span>
           <div className="seg">
             {[0, 1, 2, 3].map((n) => (
-              <button key={n} className={akaCount === n ? 'on' : ''} onClick={() => setAkaCount(n)}>{n}枚</button>
+              <button key={n} type="button" className={akaCount === n ? 'on' : ''} aria-pressed={akaCount === n} onClick={() => setAkaCount(n)}>{n}枚</button>
             ))}
           </div>
         </div>
 
-        <div className="setting">
+        <div className="setting" role="group" aria-label="アガリやめ">
           <span className="setting-label">アガリやめ</span>
           <div className="seg">
-            <button className={agariyame ? 'on' : ''} onClick={() => setAgariyame(true)}>あり</button>
-            <button className={!agariyame ? 'on' : ''} onClick={() => setAgariyame(false)}>なし</button>
+            <button type="button" className={agariyame ? 'on' : ''} aria-pressed={agariyame} onClick={() => setAgariyame(true)}>あり</button>
+            <button type="button" className={!agariyame ? 'on' : ''} aria-pressed={!agariyame} onClick={() => setAgariyame(false)}>なし</button>
           </div>
         </div>
 
-        <button className="primary start-btn" onClick={() => onStart({ ...rule, gameLength, akaCount, agariyame })}>
+        <button type="button" className="primary start-btn" onClick={() => onStart({ ...rule, gameLength, akaCount, agariyame })}>
           対局開始
         </button>
       </div>
@@ -304,14 +305,14 @@ export function App() {
 
         {/* 河（各家） */}
         {seats.map((s) => (
-          <div key={s} className={`river r${s}`}>
+          <div key={s} className={`river r${s}`} role="group" aria-label={`${SEAT_NAME[s]}の河`}>
             {view.discards[s].map((t) => <TileView key={t.id} tile={t} />)}
           </div>
         ))}
 
         {/* 相手の手牌（裏・枚数のみ）と副露 */}
         {([1, 2, 3] as Seat[]).map((s) => (
-          <div key={s} className={`ohand o${s}`}>
+          <div key={s} className={`ohand o${s}`} role="img" aria-label={`${SEAT_NAME[s]}の手牌 ${view.hands[s].tileCount}枚`}>
             {Array.from({ length: view.hands[s].tileCount }, (_, i) => <TileView key={i} back />)}
             <MeldsRow melds={view.hands[s].melds} />
           </div>
@@ -323,7 +324,7 @@ export function App() {
 
       {/* 手番タイマー（自分の番/鳴き応答のみ。和了できる局面は出さない） */}
       {((myTurn && !canTsumo) || (myCallPending && !callActions.some((a) => a.type === 'ron'))) && !banner && (
-        <div className="turn-timer" key={`${view.phase}-${totalDiscards}-${view.turn}`}>
+        <div className="turn-timer" key={`${view.phase}-${totalDiscards}-${view.turn}`} aria-hidden="true">
           <div className="turn-bar" style={{ animationDuration: `${TURN_MS}ms` }} />
         </div>
       )}
@@ -357,7 +358,7 @@ export function App() {
         <div className="controls">
           {canTsumo && <button className="primary" onClick={() => act({ type: 'tsumo' })}>ツモ</button>}
           {riichiKinds.size > 0 && (
-            <button className={riichiMode ? 'on' : ''} onClick={() => setRiichiMode((v) => !v)}>
+            <button className={riichiMode ? 'on' : ''} aria-pressed={riichiMode} onClick={() => setRiichiMode((v) => !v)}>
               リーチ{riichiMode ? '（牌を選択）' : ''}
             </button>
           )}
@@ -376,7 +377,7 @@ export function App() {
         </div>
       </div>
 
-      {banner?.kind === 'riichi' && <div className="riichi-flash" />}
+      {banner?.kind === 'riichi' && <div className="riichi-flash" aria-hidden="true" />}
 
       {banner?.kind === 'win' &&
         view.result &&
@@ -389,7 +390,7 @@ export function App() {
         )}
 
       {banner && (
-        <div className={`banner b-${banner.kind} bs-${banner.seat}`} key={`${banner.kind}-${banner.seat}-${banner.text}`}>
+        <div className={`banner b-${banner.kind} bs-${banner.seat}`} key={`${banner.kind}-${banner.seat}-${banner.text}`} role="status">
           <div className="banner-inner" style={{ animationDuration: `${bannerMs(banner.kind)}ms` }}>
             {banner.kind !== 'round' && <span className="banner-seat">{SEAT_NAME[banner.seat]}</span>}
             <span className="banner-text">{banner.text}</span>

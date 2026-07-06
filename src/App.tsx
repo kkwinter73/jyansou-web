@@ -121,8 +121,8 @@ function StartScreen({ rule, onStart }: { rule: RuleConfig; onStart: (r: RuleCon
   return (
     <div className="start">
       <div className="start-card">
-        <h1>jyansou</h1>
-        <p className="start-sub">対CPU 麻雀</p>
+        <h1>雀莊</h1>
+        <p className="start-sub">JYANSOU — 対CPU リーチ麻雀</p>
 
         <div className="setting">
           <span className="setting-label">対局</span>

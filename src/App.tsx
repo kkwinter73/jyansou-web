@@ -6,8 +6,10 @@ import {
   chooseAction,
   startNextHand,
   seatWindOf,
+  viewFor,
   DEFAULT_RULE,
   type GameState,
+  type GameView,
   type GameEvent,
   type Action,
   type Seat,
@@ -99,16 +101,16 @@ function callLabel(a: Action): string {
   }
 }
 
-function SeatInfo({ game, seat }: { game: GameState; seat: Seat }) {
-  const active = game.turn === seat && game.phase !== 'over';
-  const score = useCountUp(game.scores[seat]);
+function SeatInfo({ view, seat }: { view: GameView; seat: Seat }) {
+  const active = view.turn === seat && view.phase !== 'over';
+  const score = useCountUp(view.scores[seat]);
   return (
     <div className={`info i${seat}${active ? ' active' : ''}`}>
-      <span className="wind">{WIND_LABEL[seatWindOf(game, seat)]}</span>
+      <span className="wind">{WIND_LABEL[seatWindOf(view, seat)]}</span>
       <span className="name">{SEAT_NAME[seat]}</span>
       <span className="score">{score}</span>
-      {game.dealer === seat && <span className="dealer">親</span>}
-      {game.riichi[seat] && <span className="riichi-stick" title="リーチ" />}
+      {view.dealer === seat && <span className="dealer">親</span>}
+      {view.riichi[seat] && <span className="riichi-stick" title="リーチ" />}
     </div>
   );
 }
@@ -243,16 +245,17 @@ export function App() {
 
   if (!game) return <StartScreen rule={rule} onStart={startGame} />;
 
-  const myTurn = game.phase === 'discard' && game.turn === 0;
+  // 描画は席0視点の射影だけを使う（他家の手牌・山・裏ドラを UI から参照しない）。
+  // エンジン駆動（legalActions/apply/chooseAction）はフルの game を使う。
+  const view = viewFor(game, 0);
+
+  const myTurn = view.phase === 'discard' && view.turn === 0;
   const myActions = myTurn ? legalActions(game, 0) : [];
   const canTsumo = myActions.some((a) => a.type === 'tsumo');
   const riichiKinds = new Set(myActions.flatMap((a) => (a.type === 'discard' && a.riichi ? [a.tile.kind] : [])));
   const kanActions = myActions.filter((a) => a.type === 'kan');
-  const kuikae = new Set(game.kuikae);
-  const myCallPending =
-    (game.phase === 'afterDiscard' || game.phase === 'afterKakan') &&
-    game.pendingCalls.some((p) => p.seat === 0) &&
-    !game.callResponses[0];
+  const kuikae = new Set(view.kuikae);
+  const myCallPending = view.myPendingCall !== null && !view.myCallResponded;
   const callActions = myCallPending ? legalActions(game, 0) : [];
 
   const discardTile = (tile: Tile) => {
@@ -278,11 +281,11 @@ export function App() {
     setGame(null); // 設定画面へ戻る（ルール変更可）
   };
 
-  const me = game.hands[0];
-  const drawn = game.turn === 0 && game.phase === 'discard' ? game.drawnTile : null;
-  const inHand = me.concealed.filter((t) => !drawn || t.id !== drawn.id);
-  const wallLeft = game.liveEnd - game.drawIndex;
-  const totalDiscards = game.discards.reduce((n, d) => n + d.length, 0);
+  const me = view.hands[0];
+  const drawn = view.phase === 'discard' ? view.drawnTile : null;
+  const inHand = (me.concealed ?? []).filter((t) => !drawn || t.id !== drawn.id);
+  const wallLeft = view.wallCount;
+  const totalDiscards = view.discards.reduce((n, d) => n + d.length, 0);
   const seats: Seat[] = [0, 1, 2, 3];
 
   return (
@@ -290,37 +293,37 @@ export function App() {
       <div className="table">
         {/* 中央ハブ */}
         <div className="hub">
-          <div className="round">{WIND_LABEL[game.wind]}{game.dealer + 1}局</div>
-          <div className="sub">{game.rule.gameLength === 'tonpuu' ? '東風' : '半荘'} ・ {game.honba}本場 ・ 供託{game.riichiSticks}</div>
+          <div className="round">{WIND_LABEL[view.wind]}{view.dealer + 1}局</div>
+          <div className="sub">{view.rule.gameLength === 'tonpuu' ? '東風' : '半荘'} ・ {view.honba}本場 ・ 供託{view.riichiSticks}</div>
           <div className="wall">残り {wallLeft}</div>
           <div className="dora">
             <span className="dora-label">ドラ</span>
-            {game.doraIndicators.map((t) => <TileView key={t.id} tile={t} />)}
+            {view.doraIndicators.map((t) => <TileView key={t.id} tile={t} />)}
           </div>
         </div>
 
         {/* 河（各家） */}
         {seats.map((s) => (
           <div key={s} className={`river r${s}`}>
-            {game.discards[s].map((t) => <TileView key={t.id} tile={t} />)}
+            {view.discards[s].map((t) => <TileView key={t.id} tile={t} />)}
           </div>
         ))}
 
-        {/* 相手の手牌（裏）と副露 */}
+        {/* 相手の手牌（裏・枚数のみ）と副露 */}
         {([1, 2, 3] as Seat[]).map((s) => (
           <div key={s} className={`ohand o${s}`}>
-            {game.hands[s].concealed.map((t) => <TileView key={t.id} back />)}
-            <MeldsRow melds={game.hands[s].melds} />
+            {Array.from({ length: view.hands[s].tileCount }, (_, i) => <TileView key={i} back />)}
+            <MeldsRow melds={view.hands[s].melds} />
           </div>
         ))}
 
         {/* 席情報 */}
-        {seats.map((s) => <SeatInfo key={s} game={game} seat={s} />)}
+        {seats.map((s) => <SeatInfo key={s} view={view} seat={s} />)}
       </div>
 
       {/* 手番タイマー（自分の番/鳴き応答のみ。和了できる局面は出さない） */}
       {((myTurn && !canTsumo) || (myCallPending && !callActions.some((a) => a.type === 'ron'))) && !banner && (
-        <div className="turn-timer" key={`${game.phase}-${totalDiscards}-${game.turn}`}>
+        <div className="turn-timer" key={`${view.phase}-${totalDiscards}-${view.turn}`}>
           <div className="turn-bar" style={{ animationDuration: `${TURN_MS}ms` }} />
         </div>
       )}
@@ -336,7 +339,7 @@ export function App() {
               big
               onClick={myTurn ? () => discardTile(t) : undefined}
               // リーチ後はツモ切りのみ（手牌＝ツモ牌以外は打てない）
-              disabled={myTurn && (game.riichi[0] || (riichiMode && !riichiKinds.has(t.kind)) || kuikae.has(t.kind))}
+              disabled={myTurn && (view.riichi[0] || (riichiMode && !riichiKinds.has(t.kind)) || kuikae.has(t.kind))}
             />
           ))}
           {drawn && (
@@ -368,7 +371,7 @@ export function App() {
                 {callLabel(a)}
               </button>
             ))}
-          {!myTurn && !myCallPending && game.phase !== 'over' && <span className="hint">CPU思考中…</span>}
+          {!myTurn && !myCallPending && view.phase !== 'over' && <span className="hint">CPU思考中…</span>}
           {myTurn && !riichiMode && <span className="hint">捨てる牌をクリック</span>}
         </div>
       </div>
@@ -376,11 +379,11 @@ export function App() {
       {banner?.kind === 'riichi' && <div className="riichi-flash" />}
 
       {banner?.kind === 'win' &&
-        game.result &&
+        view.result &&
         seats.map((s) =>
-          game.result!.scoreDelta[s] !== 0 ? (
-            <div key={s} className={`delta-float d${s} ${game.result!.scoreDelta[s] > 0 ? 'plus' : 'minus'}`}>
-              {game.result!.scoreDelta[s] > 0 ? '+' : ''}{game.result!.scoreDelta[s]}
+          view.result!.scoreDelta[s] !== 0 ? (
+            <div key={s} className={`delta-float d${s} ${view.result!.scoreDelta[s] > 0 ? 'plus' : 'minus'}`}>
+              {view.result!.scoreDelta[s] > 0 ? '+' : ''}{view.result!.scoreDelta[s]}
             </div>
           ) : null,
         )}
@@ -394,14 +397,14 @@ export function App() {
         </div>
       )}
 
-      {game.phase === 'over' && !final && !banner && <ResultOverlay game={game} onNext={nextHand} />}
+      {view.phase === 'over' && !final && !banner && <ResultOverlay view={view} onNext={nextHand} />}
       {final && <FinalOverlay ranking={final} onRestart={restart} />}
     </div>
   );
 }
 
-function ResultOverlay({ game, onNext }: { game: GameState; onNext: () => void }) {
-  const r = game.result!;
+function ResultOverlay({ view, onNext }: { view: GameView; onNext: () => void }) {
+  const r = view.result!;
   return (
     <div className="overlay">
       <div className="card">
@@ -444,7 +447,7 @@ function ResultOverlay({ game, onNext }: { game: GameState; onNext: () => void }
               <strong>{r.hand.score.total}点</strong>
             </p>
             {(() => {
-              const pao = game.pao[r.winner];
+              const pao = view.pao[r.winner];
               return pao && r.hand.yakuman.some((y) => y.name === pao.yakuman) ? (
                 <p className="pao-line">包: {SEAT_NAME[pao.by]} が{pao.yakuman}を責任払い</p>
               ) : null;

@@ -379,6 +379,62 @@ button:focus-visible {
   transition: filter .1s, transform .08s;
 }
 .start-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.start-card { animation: riseIn .45s cubic-bezier(.2, 1, .4, 1) both; }
+/* 設定画面の「戻る」（左上） */
+.start-back {
+  position: absolute; left: 14px; top: 12px; z-index: 1;
+  background: none; border: none; cursor: pointer;
+  color: var(--ink-dim); font-size: 14px; font-weight: 700; letter-spacing: 1px;
+  padding: 6px 8px; border-radius: 8px;
+  transition: color .1s, transform .08s;
+}
+.start-back:hover { color: var(--gold-hi); transform: translateX(-2px); }
+
+/* ===== タイトル画面 ===== */
+.title {
+  position: relative; z-index: 1;
+  height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.title-inner {
+  text-align: center;
+  animation: riseIn .55s cubic-bezier(.2, 1, .4, 1) both;
+}
+.title-logo {
+  margin: 0; font-size: 104px; letter-spacing: 18px; line-height: 1.1;
+  font-family: var(--serif); font-weight: 700;
+  background: linear-gradient(175deg, #f7e7bb 8%, #d4af6a 46%, #9a7b45 82%, #e8cf92 100%);
+  background-size: 100% 220%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: sheen 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 4px 18px rgba(212, 175, 106, 0.35));
+}
+.title-sub {
+  margin: 14px 0 40px; color: var(--ink-dim); font-size: 13px; letter-spacing: 6px;
+}
+.title-btn {
+  min-width: 240px; padding: 15px 40px; font-size: 18px; letter-spacing: 8px;
+  border: 1px solid rgba(212, 175, 106, 0.5); border-radius: 12px; cursor: pointer;
+  font-family: var(--serif); font-weight: 700;
+  background: linear-gradient(170deg, #c9a35f, #937243); color: #14181f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 30px rgba(212, 175, 106, 0.3);
+  transition: filter .1s, transform .08s;
+  animation: titleBtnPulse 2.6s ease-in-out infinite;
+}
+.title-btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+@keyframes titleBtnPulse {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 30px rgba(212, 175, 106, 0.28); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 40px rgba(212, 175, 106, 0.55); }
+}
+
+/* ===== 画面遷移（title / setup / game 切替ごとに再マウントして発火） ===== */
+.screen { animation: screenEnter .34s ease-out; }
+@keyframes screenEnter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* モーション控えめ設定では遷移演出を無効化 */
+@media (prefers-reduced-motion: reduce) {
+  .screen, .title-inner, .start-card, .title-btn { animation: none; }
+}
 
 /* ===== 手番タイマー ===== */
 .turn-timer {
@@ -515,6 +571,9 @@ button:focus-visible {
   .card { padding: 20px 22px; min-width: 0; width: min(92vw, 340px); }
   .start-card { min-width: 0; width: min(92vw, 360px); padding: 26px 22px 22px; }
   .start-card h1 { font-size: 42px; letter-spacing: 7px; }
+  .title-logo { font-size: 74px; letter-spacing: 12px; }
+  .title-sub { font-size: 12px; letter-spacing: 4px; margin-bottom: 32px; }
+  .title-btn { min-width: 200px; padding: 13px 30px; font-size: 16px; letter-spacing: 6px; }
 }
 
 /* ===== レスポンシブ: 横持ちスマホ（高さが足りない） =====
@@ -537,4 +596,7 @@ button:focus-visible {
   .b-win .banner-text { font-size: 58px; }
   .b-round .banner-text { font-size: 30px; letter-spacing: 8px; }
   .b-round .banner-inner { margin-top: 10vh; }
+  .title-logo { font-size: 64px; letter-spacing: 10px; }
+  .title-sub { margin-bottom: 24px; }
+  .title-btn { padding: 11px 28px; }
 }
